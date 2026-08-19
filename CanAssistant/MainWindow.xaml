@@ -1,0 +1,453 @@
+﻿<Window x:Class="CanAssistant.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="CAN 调试助手"
+        Height="860" Width="1380"
+        MinHeight="700" MinWidth="1100"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgBrush}"
+        Closing="Window_Closing">
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Background="{StaticResource PanelBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0" Padding="14,8">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="9" Height="9" Margin="0,0,8,0">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{StaticResource DimBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                                        <Setter Property="Fill" Value="{StaticResource OkBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock FontWeight="SemiBold" Text="{Binding StatusText}" Margin="0,0,12,0"/>
+                    <TextBlock Style="{StaticResource DimText}" Text="{Binding StatusDetail}"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <TextBlock Style="{StaticResource DimText}" Text="RX"/>
+                    <TextBlock Foreground="{StaticResource OkBrush}" FontWeight="SemiBold" Margin="6,0,14,0"
+                               Text="{Binding RxCount}"/>
+                    <TextBlock Style="{StaticResource DimText}" Text="TX"/>
+                    <TextBlock Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" Margin="6,0,14,0"
+                               Text="{Binding TxCount}"/>
+                    <TextBlock Style="{StaticResource DimText}" Text="ERR"/>
+                    <TextBlock Foreground="{StaticResource ErrBrush}" FontWeight="SemiBold" Margin="6,0,0,0"
+                               Text="{Binding ErrCount}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Border DockPanel.Dock="Top" Background="{StaticResource PanelBrush}"
+                BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1" Padding="14,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <WrapPanel VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource LabelText}" Text="设备"/>
+                    <ComboBox Width="280" Margin="0,0,8,0"
+                              ItemsSource="{Binding Devices}"
+                              SelectedItem="{Binding SelectedDevice}"
+                              DisplayMemberPath="Display"
+                              IsEnabled="{Binding IsClosed}"/>
+                    <Button Content="刷新" Command="{Binding RefreshDevicesCommand}"
+                            IsEnabled="{Binding IsClosed}" Margin="0,0,16,0" Padding="10,6"/>
+
+                    <TextBlock Style="{StaticResource LabelText}" Text="通道"/>
+                    <ComboBox Width="90" Margin="0,0,12,0"
+                              ItemsSource="{Binding Channels}"
+                              SelectedItem="{Binding SelectedChannel}"
+                              DisplayMemberPath="Name"
+                              IsEnabled="{Binding IsClosed}"/>
+
+                    <TextBlock Style="{StaticResource LabelText}" Text="波特率"/>
+                    <ComboBox Width="120" Margin="0,0,12,0"
+                              ItemsSource="{Binding BaudRates}"
+                              SelectedItem="{Binding SelectedBaud}"
+                              DisplayMemberPath="Name"
+                              IsEnabled="{Binding IsClosed}"/>
+
+                    <TextBlock Style="{StaticResource LabelText}" Text="模式"/>
+                    <ComboBox Width="110" Margin="0,0,12,0"
+                              ItemsSource="{Binding WorkModes}"
+                              SelectedItem="{Binding SelectedMode}"
+                              DisplayMemberPath="Name"
+                              IsEnabled="{Binding IsClosed}"/>
+                </WrapPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="复位 CAN" Command="{Binding ResetCommand}" Margin="0,0,8,0"/>
+                    <Button Content="{Binding OpenCloseText}" Command="{Binding OpenCloseCommand}"
+                            MinWidth="96">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource AccentButton}">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsOpen}" Value="True">
+                                        <Setter Property="Background" Value="#FF5A2A2A"/>
+                                        <Setter Property="BorderBrush" Value="{StaticResource ErrBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Margin="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MinWidth="360"/>
+                <ColumnDefinition Width="6"/>
+                <ColumnDefinition Width="460" MinWidth="340"/>
+            </Grid.ColumnDefinitions>
+
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" MinHeight="160"/>
+                    <RowDefinition Height="6"/>
+                    <RowDefinition Height="150" MinHeight="120"/>
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Background="{StaticResource PanelBrush}" CornerRadius="6"
+                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <DockPanel>
+                        <Border DockPanel.Dock="Top" Padding="12,8" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock FontWeight="SemiBold" Text="接收区" Margin="0,0,12,0"/>
+                                <WrapPanel Grid.Column="2" HorizontalAlignment="Right">
+                                    <TextBlock Style="{StaticResource LabelText}" Text="过滤 ID"/>
+                                    <TextBox Width="90" Margin="0,0,10,4" Text="{Binding DisplayFilterId, UpdateSourceTrigger=PropertyChanged}"/>
+                                    <CheckBox Content="显示发送" IsChecked="{Binding ShowTx}" Margin="0,0,10,4"/>
+                                    <CheckBox Content="自动滚屏" IsChecked="{Binding AutoScroll}" Margin="0,0,10,4"/>
+                                    <Button Content="{Binding PauseText}" Command="{Binding PauseCommand}" Margin="0,0,6,4" Padding="10,4"/>
+                                    <Button Content="清空" Command="{Binding ClearLogCommand}" Margin="0,0,6,4" Padding="10,4"/>
+                                    <Button Content="导出" Command="{Binding ExportLogCommand}" Margin="0,0,0,4" Padding="10,4"/>
+                                </WrapPanel>
+                            </Grid>
+                        </Border>
+                        <Grid>
+                            <DataGrid x:Name="FrameGrid"
+                                      ItemsSource="{Binding Frames}"
+                                      SelectedItem="{Binding SelectedFrame}"
+                                      MouseDoubleClick="FrameGrid_OnMouseDoubleClick">
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="复制选中帧" Command="{Binding CopyFrameCommand}"/>
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="时间" Binding="{Binding TimeText}" Width="100"/>
+                                    <DataGridTextColumn Header="方向" Binding="{Binding DirText}" Width="50">
+                                        <DataGridTextColumn.ElementStyle>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="{Binding DirText, Converter={StaticResource DirBrush}}"/>
+                                                <Setter Property="FontWeight" Value="SemiBold"/>
+                                            </Style>
+                                        </DataGridTextColumn.ElementStyle>
+                                    </DataGridTextColumn>
+                                    <DataGridTextColumn Header="通道" Binding="{Binding ChannelText}" Width="60"/>
+                                    <DataGridTextColumn Header="ID" Binding="{Binding IdText}" Width="100"/>
+                                    <DataGridTextColumn Header="帧类型" Binding="{Binding FrameTypeText}" Width="100"/>
+                                    <DataGridTextColumn Header="DLC" Binding="{Binding Dlc}" Width="44"/>
+                                    <DataGridTextColumn Header="数据 (HEX)" Binding="{Binding DataText}" Width="*"/>
+                                </DataGrid.Columns>
+                            </DataGrid>
+                            <TextBlock Text="{Binding LogHint}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       FontSize="14" Foreground="{StaticResource DimBrush}" IsHitTestVisible="False">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding LogHint}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </Grid>
+                    </DockPanel>
+                </Border>
+
+                <GridSplitter Grid.Row="1" ResizeDirection="Rows"/>
+
+                <Border Grid.Row="2" Background="{StaticResource PanelBrush}" CornerRadius="6"
+                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" Padding="12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock FontWeight="SemiBold" Text="快速发送" Margin="0,0,0,8"/>
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="110"/>
+                                    <ColumnDefinition Width="12"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="8"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <TextBlock Style="{StaticResource LabelText}" Text="ID"/>
+                                <TextBox Grid.Column="1" Text="{Binding QuickIdHex, UpdateSourceTrigger=PropertyChanged}"/>
+                                <WrapPanel Grid.Column="3" VerticalAlignment="Center">
+                                    <CheckBox Content="扩展帧" IsChecked="{Binding QuickExtended}"/>
+                                    <CheckBox Content="远程帧" IsChecked="{Binding QuickRemote}"/>
+                                    <TextBlock Style="{StaticResource LabelText}" Text="发送方式"/>
+                                    <ComboBox Width="110"
+                                              ItemsSource="{Binding SendTypes}"
+                                              SelectedItem="{Binding SelectedSendType}"
+                                              DisplayMemberPath="Name"/>
+                                </WrapPanel>
+
+                                <TextBlock Grid.Row="2" Style="{StaticResource LabelText}" Text="数据"/>
+                                <DockPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="3">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Margin="10,0,0,0">
+                                        <TextBlock Style="{StaticResource LabelText}" Text="周期 ms"/>
+                                        <TextBox Width="70" Margin="0,0,8,0"
+                                                 Text="{Binding QuickIntervalMs, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <Button Content="发送" Style="{StaticResource AccentButton}"
+                                                Command="{Binding SendQuickCommand}" MinWidth="72" Margin="0,0,6,0"/>
+                                        <Button Content="{Binding QuickCycleText}" Command="{Binding ToggleQuickCycleCommand}" MinWidth="88"/>
+                                    </StackPanel>
+                                    <TextBox Text="{Binding QuickDataHex, UpdateSourceTrigger=PropertyChanged}"
+                                             KeyDown="QuickData_OnKeyDown"/>
+                                </DockPanel>
+                            </Grid>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <GridSplitter Grid.Column="1" ResizeDirection="Columns"/>
+
+            <Border Grid.Column="2"
+                    Background="{StaticResource PanelBrush}" CornerRadius="6"
+                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                <TabControl Margin="8,4,8,8">
+                    <TabItem Header="发送扩展">
+                        <Grid Margin="0,8,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" MinHeight="80"/>
+                                <RowDefinition Height="6"/>
+                                <RowDefinition Height="1.2*" MinHeight="180"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel>
+                                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                    <Button DockPanel.Dock="Right" Content="发送全部启用项"
+                                            Command="{Binding SendAllPresetsCommand}" Padding="10,4"/>
+                                    <TextBlock Style="{StaticResource DimText}" Text="保存的发送命令（双击发送）"/>
+                                </DockPanel>
+                                <DataGrid ItemsSource="{Binding Commands}"
+                                          SelectedItem="{Binding SelectedCommand}"
+                                          MouseDoubleClick="PresetGrid_OnMouseDoubleClick"
+                                          HeadersVisibility="Column"
+                                          IsReadOnly="False">
+                                    <DataGrid.Columns>
+                                        <DataGridCheckBoxColumn Header="启用" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                                                IsReadOnly="False" Width="44"/>
+                                        <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="70" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="ID" Binding="{Binding IdHex}" Width="70" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="类型" Binding="{Binding TypeText}" Width="70" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="数据" Binding="{Binding DataHex}" Width="*" IsReadOnly="True"/>
+                                        <DataGridTemplateColumn Header="" Width="118">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal">
+                                                        <Button Content="发送" Padding="8,2" Margin="0,0,4,0" MinHeight="24"
+                                                                Command="{Binding DataContext.SendPresetCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                CommandParameter="{Binding}"/>
+                                                        <Button Content="{Binding CycleText}" Padding="8,2" MinHeight="24"
+                                                                Command="{Binding DataContext.TogglePresetCycleCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                                CommandParameter="{Binding}"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                            <GridSplitter Grid.Row="1" ResizeDirection="Rows"/>
+                            <Border Grid.Row="2" Background="{StaticResource PanelAltBrush}"
+                                    CornerRadius="4" Padding="10">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="64"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="8"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="8"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="8"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="10"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Grid.ColumnSpan="2" Style="{StaticResource DimText}" Margin="0,0,0,8" Text="编辑 / 保存命令"/>
+                                        <TextBlock Grid.Row="1" Style="{StaticResource LabelText}" Text="名称"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding EditorName, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Grid.Row="3" Style="{StaticResource LabelText}" Text="ID"/>
+                                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding EditorIdHex, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Grid.Row="5" Style="{StaticResource LabelText}" Text="数据"/>
+                                        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding EditorDataHex, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <WrapPanel Grid.Row="7" Grid.ColumnSpan="2">
+                                            <CheckBox Content="扩展帧" IsChecked="{Binding EditorExtended}"/>
+                                            <CheckBox Content="远程帧" IsChecked="{Binding EditorRemote}"/>
+                                            <TextBlock Style="{StaticResource LabelText}" Text="周期 ms"/>
+                                            <TextBox Width="80" Text="{Binding EditorIntervalMs, UpdateSourceTrigger=PropertyChanged}"/>
+                                        </WrapPanel>
+                                        <WrapPanel Grid.Row="9" Grid.ColumnSpan="2">
+                                            <Button Content="添加" Command="{Binding AddCommandItemCommand}" MinWidth="72" Margin="0,0,6,4"/>
+                                            <Button Content="更新" Command="{Binding UpdateCommandItemCommand}" MinWidth="72" Margin="0,0,6,4"/>
+                                            <Button Content="删除" Command="{Binding DeleteCommandItemCommand}" MinWidth="72" Margin="0,0,6,4"
+                                                    Style="{StaticResource DangerButton}"/>
+                                            <Button Content="填入发送" Command="{Binding LoadPresetToQuickCommand}" MinWidth="80" Margin="0,0,0,4"/>
+                                        </WrapPanel>
+                                    </Grid>
+                                </ScrollViewer>
+                            </Border>
+                        </Grid>
+                    </TabItem>
+                    <TabItem Header="自动应答">
+                        <Grid Margin="0,8,0,0">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*" MinHeight="80"/>
+                                <RowDefinition Height="6"/>
+                                <RowDefinition Height="1.6*" MinHeight="260"/>
+                            </Grid.RowDefinitions>
+                            <DockPanel>
+                                <CheckBox DockPanel.Dock="Top" Content="启用自动应答" FontWeight="SemiBold"
+                                          IsChecked="{Binding AutoReplyEnabled}" Margin="0,0,0,8"/>
+                                <DataGrid ItemsSource="{Binding AutoReplies}"
+                                          SelectedItem="{Binding SelectedReply}"
+                                          IsReadOnly="False">
+                                    <DataGrid.Columns>
+                                        <DataGridCheckBoxColumn Header="开" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged, Mode=TwoWay}"
+                                                                IsReadOnly="False" Width="36"/>
+                                        <DataGridTextColumn Header="名称" Binding="{Binding Name}" Width="70" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="匹配ID" Binding="{Binding MatchIdHex}" Width="70" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="应答ID" Binding="{Binding ReplyIdHex}" Width="70" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="应答数据" Binding="{Binding ReplyDataHex}" Width="*" IsReadOnly="True"/>
+                                        <DataGridTextColumn Header="延时" Binding="{Binding DelayMs}" Width="44" IsReadOnly="True"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </DockPanel>
+                            <GridSplitter Grid.Row="1" ResizeDirection="Rows"/>
+                            <Border Grid.Row="2" Background="{StaticResource PanelAltBrush}"
+                                    CornerRadius="4" Padding="10">
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="72"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="8"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="8"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="8"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="8"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="8"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="8"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="8"/>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="10"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+                                        <TextBlock Grid.ColumnSpan="2" Style="{StaticResource DimText}" Margin="0,0,0,8"
+                                                   Text="匹配接收帧后自动发送应答"/>
+                                        <TextBlock Grid.Row="1" Style="{StaticResource LabelText}" Text="名称"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ReplyName, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Grid.Row="3" Style="{StaticResource LabelText}" Text="匹配ID"/>
+                                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding ReplyMatchId, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Grid.Row="5" Style="{StaticResource LabelText}" Text="匹配数据"/>
+                                        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding ReplyMatchData, UpdateSourceTrigger=PropertyChanged}"
+                                                 ToolTip="留空表示不比较数据；填写则按前缀匹配"/>
+                                        <WrapPanel Grid.Row="7" Grid.ColumnSpan="2">
+                                            <CheckBox Content="匹配扩展帧" IsChecked="{Binding ReplyMatchExt}"/>
+                                            <CheckBox Content="任意 ID" IsChecked="{Binding ReplyAnyId}"/>
+                                        </WrapPanel>
+                                        <TextBlock Grid.Row="9" Style="{StaticResource LabelText}" Text="应答ID"/>
+                                        <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding ReplyId, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Grid.Row="11" Style="{StaticResource LabelText}" Text="应答数据"/>
+                                        <TextBox Grid.Row="11" Grid.Column="1" Text="{Binding ReplyData, UpdateSourceTrigger=PropertyChanged}"/>
+                                        <TextBlock Grid.Row="13" Style="{StaticResource LabelText}" Text="延时 ms"/>
+                                        <TextBox Grid.Row="13" Grid.Column="1" MinWidth="80" MaxWidth="160"
+                                                 HorizontalAlignment="Left"
+                                                 Text="{Binding ReplyDelayMs, UpdateSourceTrigger=PropertyChanged}"
+                                                 ToolTip="延时毫秒"/>
+                                        <WrapPanel Grid.Row="15" Grid.ColumnSpan="2">
+                                            <CheckBox Content="应答扩展帧" IsChecked="{Binding ReplyExt}"/>
+                                            <CheckBox Content="应答远程帧" IsChecked="{Binding ReplyRemoteFrame}"/>
+                                        </WrapPanel>
+                                        <WrapPanel Grid.Row="17" Grid.ColumnSpan="2">
+                                            <Button Content="添加规则" Command="{Binding AddReplyCommand}" MinWidth="88" Margin="0,0,6,4"/>
+                                            <Button Content="更新规则" Command="{Binding UpdateReplyCommand}" MinWidth="88" Margin="0,0,6,4"/>
+                                            <Button Content="删除规则" Command="{Binding DeleteReplyCommand}" MinWidth="88" Margin="0,0,0,4"
+                                                    Style="{StaticResource DangerButton}"/>
+                                        </WrapPanel>
+                                    </Grid>
+                                </ScrollViewer>
+                            </Border>
+                        </Grid>
+                    </TabItem>
+                    <TabItem Header="说明">
+                        <ScrollViewer Margin="4,10,0,0" VerticalScrollBarVisibility="Auto">
+                            <StackPanel>
+                                <TextBlock FontWeight="SemiBold" FontSize="15" Text="使用说明" Margin="0,0,0,10"/>
+                                <TextBlock TextWrapping="Wrap" LineHeight="22" Style="{StaticResource DimText}"
+                                           Text="Windows CAN 总线调试工具。当前已适配珠海创芯科技 USBCAN-2A / 2C / CANalyst-II（ControlCAN.dll，设备类型=4）；其他厂商后续通过适配层接入。"/>
+                                <TextBlock FontWeight="SemiBold" Margin="0,14,0,6" Text="基本流程"/>
+                                <TextBlock TextWrapping="Wrap" LineHeight="22"
+                                           Text="1. 插入已支持的 USB-CAN 适配器并安装对应驱动（当前为创芯科技）。&#x0a;2. 点击刷新，选择设备、通道、波特率与工作模式。&#x0a;3. 打开设备后即可收发。多节点通信请使用“正常发送”。&#x0a;4. 只听模式仅接收，不影响总线。自发自收用于单机环回测试。"/>
+                                <TextBlock FontWeight="SemiBold" Margin="0,14,0,6" Text="发送扩展"/>
+                                <TextBlock TextWrapping="Wrap" LineHeight="22"
+                                           Text="可保存常用 CAN 命令（名称、ID、数据、帧类型、周期）。双击列表或点发送；周期发送按设定间隔连续发出。配置保存在用户目录 AppData\CanAssistant\config.json。"/>
+                                <TextBlock FontWeight="SemiBold" Margin="0,14,0,6" Text="自动应答"/>
+                                <TextBlock TextWrapping="Wrap" LineHeight="22"
+                                           Text="按接收帧的 ID（及可选数据前缀）匹配规则，自动回复一帧。匹配数据留空则只比 ID。延时单位为毫秒。"/>
+                                <TextBlock FontWeight="SemiBold" Margin="0,14,0,6" Text="ID / 数据格式"/>
+                                <TextBlock TextWrapping="Wrap" LineHeight="22"
+                                           Text="ID 使用十六进制，如 123、0x18FF50E5。标准帧 0~7FF，扩展帧 0~1FFFFFFF。数据为 HEX，空格分隔或连续，最多 8 字节。"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </Border>
+        </Grid>
+    </DockPanel>
+</Window>

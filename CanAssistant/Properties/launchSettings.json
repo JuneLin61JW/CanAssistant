@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "CanAssistant": {
+      "commandName": "Project",
+      "nativeDebugging": false,
+      "environmentVariables": {
+        "_NO_DEBUG_HEAP": "1"
+      }
+    }
+  }
+}

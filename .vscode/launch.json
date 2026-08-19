@@ -1,0 +1,24 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "CanAssistant",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build",
+      "program": "C:\\Program Files\\dotnet\\dotnet.exe",
+      "args": [
+        "exec",
+        "${workspaceFolder}/CanAssistant/bin/Debug/net8.0-windows/CanAssistant.dll"
+      ],
+      "cwd": "${workspaceFolder}/CanAssistant/bin/Debug/net8.0-windows",
+      "stopAtEntry": false,
+      "console": "internalConsole",
+      "internalConsoleOptions": "neverOpen",
+      "justMyCode": true,
+      "env": {
+        "_NO_DEBUG_HEAP": "1"
+      }
+    }
+  ]
+}
